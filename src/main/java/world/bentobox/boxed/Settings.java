@@ -68,6 +68,14 @@ public class Settings implements WorldSettings {
     @ConfigEntry(path = "boxed.deny-visitor-advancements")
     private boolean denyVisitorAdvancements = true;
 
+    @ConfigComment("Make the island's recorded advancements the authoritative source of truth.")
+    @ConfigComment("When enabled, advancements a player has that are not recorded for their island are")
+    @ConfigComment("revoked on sync, and advancement events fired during sync operations are suppressed.")
+    @ConfigComment("This prevents solo advancements being imported into a team island via InvSwitcher")
+    @ConfigComment("or similar per-world inventory plugins.")
+    @ConfigEntry(path = "boxed.authoritative-island-advancements")
+    private boolean authoritativeIslandAdvancements = true;
+
     /*      WORLD       */
     @ConfigComment("Friendly name for this world. Used in admin commands. Must be a single word")
     @ConfigEntry(path = "world.friendly-name")
@@ -1709,6 +1717,20 @@ public class Settings implements WorldSettings {
      */
     public void setDenyVisitorAdvancements(boolean denyVisitorAdvancements) {
         this.denyVisitorAdvancements = denyVisitorAdvancements;
+    }
+
+    /**
+     * @return true if the island's advancement record is treated as authoritative
+     */
+    public boolean isAuthoritativeIslandAdvancements() {
+        return authoritativeIslandAdvancements;
+    }
+
+    /**
+     * @param authoritativeIslandAdvancements true to treat the island record as authoritative
+     */
+    public void setAuthoritativeIslandAdvancements(boolean authoritativeIslandAdvancements) {
+        this.authoritativeIslandAdvancements = authoritativeIslandAdvancements;
     }
 
     /**

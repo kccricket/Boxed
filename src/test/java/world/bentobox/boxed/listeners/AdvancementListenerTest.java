@@ -12,6 +12,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -43,10 +45,12 @@ import world.bentobox.bentobox.api.events.island.IslandNewIslandEvent;
 import world.bentobox.bentobox.api.events.team.TeamJoinedEvent;
 import world.bentobox.bentobox.api.events.team.TeamLeaveEvent;
 import world.bentobox.bentobox.api.user.User;
+import world.bentobox.bentobox.util.Util;
 import world.bentobox.boxed.AdvancementsManager;
 import world.bentobox.boxed.Boxed;
 import world.bentobox.boxed.CommonTestSetup;
 import world.bentobox.boxed.Settings;
+import world.bentobox.boxed.objects.IslandAdvancements;
 
 /**
  * @author tastybento
@@ -366,5 +370,129 @@ public class AdvancementListenerTest extends CommonTestSetup {
         when(progress.isDone()).thenReturn(true);
         AdvancementListener.giveAdv(player, advancement);
         verify(progress, never()).awardCriteria(anyString());
+    }
+
+    // ---------- syncing suppression ----------
+
+    /** Helper: access the private syncing set via reflection. */
+    @SuppressWarnings("unchecked")
+    private Set<UUID> syncingSet() throws Exception {
+        Field f = AdvancementListener.class.getDeclaredField("syncing");
+        f.setAccessible(true);
+        return (Set<UUID>) f.get(listener);
+    }
+
+    @Test
+    public void testOnAdvancementSuppressedWhenSyncing() throws Exception {
+        // Simulate a sync already in progress for this player
+        syncingSet().add(playerUuid);
+
+        listener.onAdvancement(advancementDoneEvent());
+
+        verify(advManager, never()).addAdvancement(any(Player.class), any(Advancement.class));
+    }
+
+    @Test
+    public void testOnAdvancementNotSuppressedWhenAuthSettingOff() throws Exception {
+        // Even if the player is in the syncing set, the guard is off
+        settings.setAuthoritativeIslandAdvancements(false);
+        syncingSet().add(playerUuid);
+
+        listener.onAdvancement(advancementDoneEvent());
+
+        verify(advManager).addAdvancement(eq(player), eq(advancement));
+    }
+
+    @Test
+    public void testOnPlayerEnterWorldBeginAddsSyncing() throws Exception {
+        mockedUtil.when(() -> Util.sameWorld(eq(world), eq(world))).thenReturn(true);
+        PlayerChangedWorldEvent e = mock(PlayerChangedWorldEvent.class);
+        when(e.getPlayer()).thenReturn(player);
+
+        listener.onPlayerEnterWorldBegin(e);
+
+        // Advancement fired before syncAdvancements cleans up should be suppressed
+        listener.onAdvancement(advancementDoneEvent());
+        verify(advManager, never()).addAdvancement(any(Player.class), any(Advancement.class));
+    }
+
+    @Test
+    public void testOnPlayerEnterWorldBeginSkipsOtherWorld() throws Exception {
+        // sameWorld returns false → player should NOT be added to syncing
+        mockedUtil.when(() -> Util.sameWorld(any(World.class), any(World.class))).thenReturn(false);
+        PlayerChangedWorldEvent e = mock(PlayerChangedWorldEvent.class);
+        when(e.getPlayer()).thenReturn(player);
+
+        listener.onPlayerEnterWorldBegin(e);
+
+        // Advancement should proceed normally (not suppressed)
+        listener.onAdvancement(advancementDoneEvent());
+        verify(advManager).addAdvancement(eq(player), eq(advancement));
+    }
+
+    // ---------- revokeExtra (via syncAdvancements) ----------
+
+    /** Common setup for revokeExtra-related tests. */
+    private IslandAdvancements emptyIslandAdvancements() {
+        IslandAdvancements ia = mock(IslandAdvancements.class);
+        when(ia.getAdvancements()).thenReturn(new ArrayList<>());
+        when(advManager.getIsland(island)).thenReturn(ia);
+        return ia;
+    }
+
+    @Test
+    public void testSyncAdvancementsRevokesExtraScoredAdvancement() {
+        emptyIslandAdvancements();
+        // Advancement is scored and player has it, but island doesn't
+        when(advManager.getScore(any(Advancement.class))).thenReturn(9);
+        when(progress.isDone()).thenReturn(true);
+        mockedBukkit.when(Bukkit::advancementIterator).thenAnswer(inv -> List.of(advancement).iterator());
+
+        listener.syncAdvancements(user);
+
+        // revokeExtra should have revoked it
+        verify(progress).revokeCriteria("crit1");
+    }
+
+    @Test
+    public void testSyncAdvancementsDoesNotRevokeWhenSettingOff() {
+        settings.setAuthoritativeIslandAdvancements(false);
+        emptyIslandAdvancements();
+        when(advManager.getScore(any(Advancement.class))).thenReturn(9);
+        when(progress.isDone()).thenReturn(true);
+        mockedBukkit.when(Bukkit::advancementIterator).thenAnswer(inv -> List.of(advancement).iterator());
+
+        listener.syncAdvancements(user);
+
+        verify(progress, never()).revokeCriteria(anyString());
+    }
+
+    @Test
+    public void testRevokeExtraSkipsZeroScoreAdvancements() {
+        emptyIslandAdvancements();
+        when(advManager.getScore(any(Advancement.class))).thenReturn(0); // recipes / untracked
+        when(progress.isDone()).thenReturn(true);
+        mockedBukkit.when(Bukkit::advancementIterator).thenAnswer(inv -> List.of(advancement).iterator());
+
+        listener.syncAdvancements(user);
+
+        verify(progress, never()).revokeCriteria(anyString());
+    }
+
+    @Test
+    public void testRevokeExtraDoesNotRevokeIslandAdvancements() {
+        // Advancement IS in the island record — must NOT be revoked
+        // Resolve the key string BEFORE entering any when() to avoid Mockito unfinished-stubbing issues
+        String advKey = advancement.getKey().toString();
+        IslandAdvancements ia = mock(IslandAdvancements.class);
+        when(ia.getAdvancements()).thenReturn(List.of(advKey));
+        when(advManager.getIsland(island)).thenReturn(ia);
+        when(advManager.getScore(any(Advancement.class))).thenReturn(9);
+        when(progress.isDone()).thenReturn(true);
+        mockedBukkit.when(Bukkit::advancementIterator).thenAnswer(inv -> List.of(advancement).iterator());
+
+        listener.syncAdvancements(user);
+
+        verify(progress, never()).revokeCriteria(anyString());
     }
 }

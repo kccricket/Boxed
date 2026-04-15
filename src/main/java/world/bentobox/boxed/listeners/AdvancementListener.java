@@ -1,11 +1,14 @@
 package world.bentobox.boxed.listeners;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.Spliterator;
 import java.util.Spliterators;
+import java.util.UUID;
 import java.util.stream.StreamSupport;
 
 import org.bukkit.Bukkit;
@@ -48,6 +51,8 @@ public class AdvancementListener implements Listener {
     private static final Material[] MATS = Material.values();
 
     private final Boxed addon;
+    /** Players currently being synced — advancement events for these players are suppressed. */
+    private final Set<UUID> syncing = new HashSet<>();
     private final Advancement netherAdvancement;
     private final Advancement netherFortressAdvancement;
     private final Advancement endAdvancement;
@@ -92,6 +97,11 @@ public class AdvancementListener implements Listener {
         }
         // Check if player is in the Boxed worlds
         if (addon.inWorld(e.getPlayer().getWorld())) {
+            // Suppress advancement events triggered during sync operations
+            if (addon.getSettings().isAuthoritativeIslandAdvancements()
+                    && syncing.contains(e.getPlayer().getUniqueId())) {
+                return;
+            }
             // Only allow members or higher to get advancements in a box
             if (addon.getSettings().isDenyVisitorAdvancements() && !addon.getIslands().getIslandAt(e.getPlayer().getLocation()).map(i -> i.getMemberSet().contains(e.getPlayer().getUniqueId())).orElse(false)) {
                 // Remove advancement from player
@@ -119,11 +129,18 @@ public class AdvancementListener implements Listener {
             // Something went wrong here
             return;
         }
+        boolean auth = addon.getSettings().isAuthoritativeIslandAdvancements();
+        List<String> islandAdvs = addon.getAdvManager().getIsland(island).getAdvancements();
         island.getMemberSet().stream().map(User::getInstance).filter(User::isOnline)
         .forEach(u -> {
             informPlayer(u, key, score);
-            // Sync
-            grantAdv(u, addon.getAdvManager().getIsland(island).getAdvancements());
+            // Sync — suppress advancement events fired by awardCriteria
+            if (auth) syncing.add(u.getUniqueId());
+            try {
+                grantAdv(u, islandAdvs);
+            } finally {
+                if (auth) syncing.remove(u.getUniqueId());
+            }
         });
         // Broadcast
         if (addon.getSettings().isBroadcastAdvancements()) {
@@ -135,14 +152,24 @@ public class AdvancementListener implements Listener {
 
     /**
      * Synchronize the player's advancements to that of the box.
-     * Player's advancements should be cleared before calling this otherwise they will get add the box ones as well.
+     * When authoritative mode is enabled, advancements the player has that are not
+     * recorded for their island are revoked first, then the island's advancements are
+     * granted. Advancement events fired during this operation are suppressed.
      * @param user - user
      */
     public void syncAdvancements(User user) {
         if (addon.getSettings().isIgnoreAdvancements()) return;
         Island box = addon.getIslands().getIsland(addon.getOverWorld(), user);
         if (box != null) {
-            grantAdv(user, addon.getAdvManager().getIsland(box).getAdvancements());
+            List<String> islandAdvs = addon.getAdvManager().getIsland(box).getAdvancements();
+            boolean auth = addon.getSettings().isAuthoritativeIslandAdvancements();
+            if (auth) syncing.add(user.getUniqueId());
+            try {
+                if (auth) revokeExtra(user, islandAdvs);
+                grantAdv(user, islandAdvs);
+            } finally {
+                if (auth) syncing.remove(user.getUniqueId());
+            }
             int diff = addon.getAdvManager().checkIslandSize(box);
             if (diff > 0) {
                 user.sendMessage("boxed.size-changed", TextVariables.NUMBER, String.valueOf(diff));
@@ -150,6 +177,27 @@ public class AdvancementListener implements Listener {
             } else if (diff < 0) {
                 user.sendMessage("boxed.size-decreased", TextVariables.NUMBER, String.valueOf(Math.abs(diff)));
                 user.getPlayer().playSound(Objects.requireNonNull(user.getLocation()), Sound.ENTITY_VILLAGER_DEATH, 1F, 2F);
+            }
+        }
+    }
+
+    /**
+     * Revoke advancements the player has that are not in the island's record AND that
+     * Boxed actively scores. Recipe advancements, root advancements, and zero-score
+     * advancements are intentionally left untouched.
+     * @param user - user
+     * @param islandAdvs - list of advancement keys the island has earned
+     */
+    private void revokeExtra(User user, List<String> islandAdvs) {
+        Iterator<Advancement> it = Bukkit.advancementIterator();
+        while (it.hasNext()) {
+            Advancement a = it.next();
+            // Only touch advancements that Boxed actively tracks (score > 0).
+            // This preserves recipe unlocks, root advancements, and zero-score advancements.
+            if (addon.getAdvManager().getScore(a) <= 0) continue;
+            AdvancementProgress p = user.getPlayer().getAdvancementProgress(a);
+            if (p.isDone() && !islandAdvs.contains(a.getKey().toString())) {
+                p.getAwardedCriteria().forEach(p::revokeCriteria);
             }
         }
     }
@@ -221,27 +269,59 @@ public class AdvancementListener implements Listener {
     }
 
     /**
-     * Sync advancements when player joins server if they are in the Boxed world
+     * Mark the player as syncing before other plugins (e.g. InvSwitcher) can restore
+     * per-world advancements at NORMAL priority and inadvertently fire
+     * PlayerAdvancementDoneEvent for advancements not recorded on the island.
+     * @param e PlayerJoinEvent
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPlayerJoinBegin(PlayerJoinEvent e) {
+        if (addon.getSettings().isAuthoritativeIslandAdvancements()
+                && addon.inWorld(e.getPlayer().getWorld())) {
+            syncing.add(e.getPlayer().getUniqueId());
+        }
+    }
+
+    /**
+     * Sync advancements when player joins server if they are in the Boxed world.
+     * By this point the syncing flag (set at LOWEST priority) has suppressed any
+     * spurious advancement events fired by inventory-management plugins.
      * @param e PlayerJoinEvent
      */
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onPlayerJoin(PlayerJoinEvent e) {
         User user = User.getInstance(e.getPlayer());
         if (addon.inWorld(e.getPlayer().getWorld())) {
-            // Set advancements to same as island
+            // Set advancements to same as island (syncAdvancements clears the syncing flag)
             syncAdvancements(user);
         }
     }
 
     /**
-     * Sync advancements when player enters the Boxed world
+     * Mark the player as syncing before other plugins (e.g. InvSwitcher) can restore
+     * per-world advancements at NORMAL priority and inadvertently fire
+     * PlayerAdvancementDoneEvent for advancements not recorded on the island.
+     * @param e PlayerChangedWorldEvent
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPlayerEnterWorldBegin(PlayerChangedWorldEvent e) {
+        if (addon.getSettings().isAuthoritativeIslandAdvancements()
+                && Util.sameWorld(addon.getOverWorld(), e.getPlayer().getWorld())) {
+            syncing.add(e.getPlayer().getUniqueId());
+        }
+    }
+
+    /**
+     * Sync advancements when player enters the Boxed world.
+     * By this point the syncing flag (set at LOWEST priority) has suppressed any
+     * spurious advancement events fired by inventory-management plugins.
      * @param e PlayerChangedWorldEvent
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlayerEnterWorld(PlayerChangedWorldEvent e) {
         User user = User.getInstance(e.getPlayer());
         if (Util.sameWorld(addon.getOverWorld(), e.getPlayer().getWorld())) {
-            // Set advancements to same as island
+            // Set advancements to same as island (syncAdvancements clears the syncing flag)
             syncAdvancements(user);
         }
     }
@@ -293,20 +373,24 @@ public class AdvancementListener implements Listener {
 
 
     /**
-     * Clear and set advancements for user. Will not do anything if the user is offline
+     * Clear and set advancements for user. Will not do anything if the user is offline.
+     * Advancement events fired during grant are suppressed when authoritative mode is on.
      * @param user - user
-     * @param clear - whether to clear advacements for this user or not
-     * @param list - list of advacements (namespaced keys) to grant to user
+     * @param clear - whether to clear advancements for this user or not
+     * @param list - list of advancements (namespaced keys) to grant to user
      */
     private void clearAndSetAdv(User user, boolean clear, List<String> list) {
         if (!user.isOnline()) {
             return;
         }
-        if (clear) {
-            clearAdv(user);
+        boolean auth = addon.getSettings().isAuthoritativeIslandAdvancements();
+        if (auth) syncing.add(user.getUniqueId());
+        try {
+            if (clear) clearAdv(user);
+            grantAdv(user, list);
+        } finally {
+            if (auth) syncing.remove(user.getUniqueId());
         }
-        grantAdv(user, list);
-
     }
 
 
