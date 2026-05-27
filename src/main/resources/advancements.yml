@@ -11,90 +11,95 @@ advancements:
   'forestry/sapling' : 0
   'adventure/adventuring_time': 13
   'adventure/arbalistic': 11
-  'adventure/avoid_vibration': 13
+  'adventure/avoid_vibration': 9
   'adventure/bullseye': 5
-  'adventure/fall_from_world_height': 12
-  'adventure/hero_of_the_village': 2
-  'adventure/honey_block_slide': 9
-  'adventure/kill_a_mob': 4
-  'adventure/kill_all_mobs': 5
-  'adventure/kill_mob_near_sculk_catalyst': 4
-  'adventure/lightning_rod_with_villager_no_fire': 11
-  'adventure/ol_betsy': 10
-  'adventure/play_jukebox_in_meadows': 14
+  'adventure/fall_from_world_height': 9
+  'adventure/hero_of_the_village': 6
+  'adventure/honey_block_slide': 6
+  'adventure/kill_a_mob': 2
+  'adventure/kill_all_mobs': 0
+  'adventure/kill_mob_near_sculk_catalyst': 5
+  'adventure/lightning_rod_with_villager_no_fire': 9
+  'adventure/ol_betsy': 7
+  'adventure/play_jukebox_in_meadows': 12
   'adventure/root': 0
   'adventure/shoot_arrow': 4
-  'adventure/sleep_in_bed': 14
+  'adventure/sleep_in_bed': 3
   'adventure/sniper_duel': 5
-  'adventure/spyglass_at_dragon': 3
-  'adventure/spyglass_at_ghast': 2
-  'adventure/spyglass_at_parrot': 1
+  'adventure/spyglass_at_dragon': 0
+  'adventure/spyglass_at_ghast': 6
+  'adventure/spyglass_at_parrot': 3
   'adventure/summon_iron_golem': 7
-  'adventure/throw_trident': 3
-  'adventure/totem_of_undying': 6
-  'adventure/trade_at_world_height': 8
-  'adventure/trade': 8
+  'adventure/throw_trident': 8
+  'adventure/totem_of_undying': 9
+  'adventure/trade_at_world_height': 9
+  'adventure/trade': 5
+  'adventure/trim_with_all_exclusive_armor_patterns': 0
   'adventure/two_birds_one_arrow': 9
-  'adventure/very_very_frightening': 4
-  'adventure/voluntary_exile': 1
-  'adventure/walk_on_powder_snow_with_leather_boots': 15
-  'adventure/whos_the_pillager_now': 10
-  'end/dragon_breath': 4
-  'end/dragon_egg': 2
-  'end/elytra': 4
-  'end/enter_end_gateway': 2
-  'end/find_end_city': 3
-  'end/kill_dragon': 2
-  'end/levitate': 4
-  'end/respawn_dragon': 3
+  'adventure/very_very_frightening': 5
+  'adventure/voluntary_exile': 3
+  'adventure/walk_on_powder_snow_with_leather_boots': 12
+  'adventure/who_needs_rockets': 0
+  'adventure/whos_the_pillager_now': 9
+  'end/dragon_breath': 0
+  'end/dragon_egg': 0
+  'end/elytra': 0
+  'end/enter_end_gateway': 0
+  'end/find_end_city': 0
+  'end/kill_dragon': 0
+  'end/levitate': 0
+  'end/respawn_dragon': 0
   'end/root': 0
-  'husbandry/allay_deliver_cake_to_note_block': 3
-  'husbandry/allay_deliver_item_to_player': 2
+  'husbandry/allay_deliver_cake_to_note_block': 0
+  'husbandry/allay_deliver_item_to_player': 0
   'husbandry/axolotl_in_a_bucket': 7
-  'husbandry/balanced_diet': 9
-  'husbandry/bred_all_animals': 2
-  'husbandry/breed_an_animal': 1
-  'husbandry/complete_catalogue': 4
-  'husbandry/fishy_business': 6
-  'husbandry/froglights': 9
+  'husbandry/balanced_diet': 0
+  'husbandry/bred_all_animals': 0
+  'husbandry/breed_an_animal': 2
+  'husbandry/complete_catalogue': 10
+  'husbandry/feed_snifflet': 0
+  'husbandry/fishy_business': 4
+  'husbandry/froglights': 11
   'husbandry/kill_axolotl_target': 7
-  'husbandry/leash_all_frog_variants': 8
+  'husbandry/leash_all_frog_variants': 12
   'husbandry/make_a_sign_glow': 5
-  'husbandry/obtain_netherite_hoe': 10
-  'husbandry/plant_seed': 10
-  'husbandry/ride_a_boat_with_a_goat': 3
+  'husbandry/obtain_netherite_hoe': 12
+  'husbandry/obtain_sniffer_egg': 0
+  'husbandry/plant_any_sniffer_seed': 0
+  'husbandry/plant_seed': 2
+  'husbandry/ride_a_boat_with_a_goat': 0
   'husbandry/root': 0
-  'husbandry/safely_harvest_honey': 1
+  'husbandry/safely_harvest_honey': 3
   'husbandry/silk_touch_nest': 7
   'husbandry/tactical_fishing': 6
-  'husbandry/tadpole_in_a_bucket': 8
-  'husbandry/tame_an_animal': 4
-  'husbandry/wax_off': 3
-  'husbandry/wax_on': 2
-  'nether/all_effects': 7
-  'nether/all_potions': 6
+  'husbandry/tadpole_in_a_bucket': 10
+  'husbandry/tame_an_animal': 5
+  'husbandry/wax_off': 5
+  'husbandry/wax_on': 4
+  'nether/all_effects': 12
+  'nether/all_potions': 12
   'nether/brew_potion': 6
   'nether/charge_respawn_anchor': 6
-  'nether/create_beacon': 6
-  'nether/create_full_beacon': 6
-  'nether/distract_piglin': 7
+  'nether/create_beacon': 10
+  'nether/create_full_beacon': 14
+  'nether/distract_piglin': 6
   'nether/explore_nether': 9
-  'nether/fast_travel': 4
-  'nether/find_bastion': 1
+  'nether/fast_travel': 0
+  'nether/find_bastion': 3
   'nether/find_fortress': 5
-  'nether/get_wither_skull': 4
-  'nether/loot_bastion': 2
-  'nether/netherite_armor': 4
-  'nether/obtain_ancient_debris': 3
+  'nether/get_wither_skull': 6
+  'nether/loot_bastion': 4
+  'nether/netherite_armor': 7
+  'nether/obtain_ancient_debris': 5
   'nether/obtain_blaze_rod': 5
-  'nether/obtain_crying_obsidian': 6
-  'nether/return_to_sender': 1
+  'nether/obtain_crying_obsidian': 5
+  'nether/return_to_sender': 3
   'nether/ride_strider_in_overworld_lava': 8
-  'nether/ride_strider': 8
+  'nether/ride_strider': 7
   'nether/root': 0
-  'nether/summon_wither': 5
-  'nether/uneasy_alliance': 2
-  'nether/use_lodestone': 3
+  'nether/summon_wither': 10
+  'nether/uneasy_alliance': 12
+  'nether/use_lodestone': 5
   'recipes/brewing/blaze_powder': 0
   'recipes/brewing/brewing_stand': 0
   'recipes/brewing/cauldron': 0
@@ -1175,11 +1180,11 @@ advancements:
   'story/cure_zombie_villager': 7
   'story/deflect_arrow': 5
   'story/enchant_item': 7
-  'story/enter_the_end': 8
+  'story/enter_the_end': 0
   'story/enter_the_nether': 6
   'story/follow_ender_eye': 7
   'story/form_obsidian': 5
-  'story/iron_tools': 5
+  'story/iron_tools': 4
   'story/lava_bucket': 4
   'story/mine_diamond': 6
   'story/mine_stone': 2
