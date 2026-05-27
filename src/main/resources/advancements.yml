@@ -3,8 +3,6 @@ settings:
   default-root-increase: 0
   unknown-advancement-increase: 1
   unknown-recipe-increase: 0
-  # Scores based on proprietary algorithm. If false, each advancement is scored manually
-  automatic-scoring: true
 advancements:
   'exploration/jungle_in': 0
   'exploration/write_book': 0

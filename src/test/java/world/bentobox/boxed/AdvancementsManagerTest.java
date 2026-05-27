@@ -262,17 +262,17 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      */
     @Test
     public void testAddAdvancementPlayerAdvancement() {
-        assertEquals(9, am.addAdvancement(player, advancement));
-        verify(island).setProtectionRange(14); // (9 + 5)
+        assertEquals(6, am.addAdvancement(player, advancement));
+        verify(island).setProtectionRange(11); // (6 + 5)
     }
 
     /**
      * Test method for {@link world.bentobox.boxed.AdvancementsManager#addAdvancement(org.bukkit.entity.Player, org.bukkit.advancement.Advancement)}.
-     * A null display means the advancement cannot be scored automatically.
+     * An advancement whose advancements.yml score is 0 must not expand the box.
      */
     @Test
     public void testAddAdvancementPlayerAdvancementZeroScore() {
-        when(advancement.getDisplay()).thenReturn(null);
+        when(advancement.getKey()).thenReturn(NamespacedKey.fromString("exploration/jungle_in"));
         assertEquals(0, am.addAdvancement(player, advancement));
         verify(island, never()).setProtectionRange(org.mockito.ArgumentMatchers.anyInt());
     }
@@ -282,7 +282,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      */
     @Test
     public void testGetScoreString() {
-        assertEquals(9, am.getScore("adventure/lightning_rod_with_villager_no_fire"));
+        assertEquals(6, am.getScore("adventure/honey_block_slide"));
     }
 
     /**
@@ -290,7 +290,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      */
     @Test
     public void testGetScoreAdvancement() {
-        assertEquals(9, am.getScore(advancement));
+        assertEquals(6, am.getScore(advancement));
     }
 
     /**
@@ -348,14 +348,14 @@ public class AdvancementsManagerTest extends CommonTestSetup {
 
     /**
      * Test method for {@link world.bentobox.boxed.AdvancementsManager#checkIslandSize(world.bentobox.bentobox.database.objects.Island)}.
-     * Positive diff case: one scoring advancement grows a size-1 island to size 10.
+     * Positive diff case: one scoring advancement (score 6) grows a size-1 island to size 7.
      */
     @Test
     public void testCheckIslandSizePositiveDiff() {
         when(island.getProtectionRange()).thenReturn(1);
         am.addAdvancement(island, "adventure/honey_block_slide");
-        assertEquals(9, am.checkIslandSize(island));
-        verify(island).setProtectionRange(10);
+        assertEquals(6, am.checkIslandSize(island));
+        verify(island).setProtectionRange(7);
     }
 
 }

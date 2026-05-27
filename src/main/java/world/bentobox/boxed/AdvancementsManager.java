@@ -248,25 +248,10 @@ public class AdvancementsManager {
         if (adv.contains("recipes")) {
             return this.unknownRecipeChange;
         }
-        if (advConfig.getBoolean("settings.automatic-scoring")) {
-            if (!a.getKey().getKey().contains("recipes") && a.getDisplay() != null) {
-                // Paper 1.21.11 removed getX()/getY() from AdvancementDisplay, so we can no
-                // longer compute the distance-based score. Fall back to the hard-coded value
-                // from advancements.yml when present, otherwise the unknown default.
-                if (advConfig.contains(adv)) {
-                    return advConfig.getInt(adv, this.unknownAdvChange);
-                }
-                return this.unknownAdvChange;
-            } else {
-                return 0;
-            }
-        } else {
-            if (advConfig.contains(adv)) {
-                return advConfig.getInt(adv, this.unknownAdvChange);
-            }
-
-            return this.unknownAdvChange;
+        if (advConfig.contains(adv)) {
+            return advConfig.getInt(adv, this.unknownAdvChange);
         }
+        return this.unknownAdvChange;
     }
 
 }
