@@ -2,13 +2,13 @@ package world.bentobox.boxed.listeners;
 
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.StreamSupport;
 
 import org.bukkit.Bukkit;
@@ -129,18 +129,11 @@ public class AdvancementListener implements Listener {
             // Something went wrong here
             return;
         }
-        boolean auth = addon.getSettings().isAuthoritativeIslandAdvancements();
         List<String> islandAdvs = addon.getAdvManager().getIsland(island).getAdvancements();
         island.getMemberSet().stream().map(User::getInstance).filter(User::isOnline)
         .forEach(u -> {
             informPlayer(u, key, score);
-            // Sync — suppress advancement events fired by awardCriteria
-            if (auth) syncing.add(u.getUniqueId());
-            try {
-                grantAdv(u, islandAdvs);
-            } finally {
-                if (auth) syncing.remove(u.getUniqueId());
-            }
+            withSyncSuppressed(u, () -> grantAdv(u, islandAdvs));
         });
         // Broadcast
         if (addon.getSettings().isBroadcastAdvancements()) {
@@ -163,13 +156,10 @@ public class AdvancementListener implements Listener {
         if (box != null) {
             List<String> islandAdvs = addon.getAdvManager().getIsland(box).getAdvancements();
             boolean auth = addon.getSettings().isAuthoritativeIslandAdvancements();
-            if (auth) syncing.add(user.getUniqueId());
-            try {
+            withSyncSuppressed(user, () -> {
                 if (auth) revokeExtra(user, islandAdvs);
                 grantAdv(user, islandAdvs);
-            } finally {
-                if (auth) syncing.remove(user.getUniqueId());
-            }
+            });
             int diff = addon.getAdvManager().checkIslandSize(box);
             if (diff > 0) {
                 user.sendMessage("boxed.size-changed", TextVariables.NUMBER, String.valueOf(diff));
@@ -189,17 +179,19 @@ public class AdvancementListener implements Listener {
      * @param islandAdvs - list of advancement keys the island has earned
      */
     private void revokeExtra(User user, List<String> islandAdvs) {
-        Iterator<Advancement> it = Bukkit.advancementIterator();
-        while (it.hasNext()) {
-            Advancement a = it.next();
+        forEachAdvancement(a -> {
             // Only touch advancements that Boxed actively tracks (score > 0).
             // This preserves recipe unlocks, root advancements, and zero-score advancements.
-            if (addon.getAdvManager().getScore(a) <= 0) continue;
+            if (addon.getAdvManager().getScore(a) <= 0) return;
             AdvancementProgress p = user.getPlayer().getAdvancementProgress(a);
             if (p.isDone() && !islandAdvs.contains(a.getKey().toString())) {
                 p.getAwardedCriteria().forEach(p::revokeCriteria);
             }
-        }
+        });
+    }
+
+    private static void forEachAdvancement(Consumer<Advancement> action) {
+        Bukkit.advancementIterator().forEachRemaining(action);
     }
 
     private void informPlayer(User user, NamespacedKey key, int score) {
@@ -383,13 +375,24 @@ public class AdvancementListener implements Listener {
         if (!user.isOnline()) {
             return;
         }
-        boolean auth = addon.getSettings().isAuthoritativeIslandAdvancements();
-        if (auth) syncing.add(user.getUniqueId());
-        try {
+        withSyncSuppressed(user, () -> {
             if (clear) clearAdv(user);
             grantAdv(user, list);
+        });
+    }
+
+    /**
+     * Run an action while suppressing advancement events for the given user.
+     * No-op suppression when authoritative island advancements are disabled.
+     */
+    private void withSyncSuppressed(User user, Runnable action) {
+        boolean auth = addon.getSettings().isAuthoritativeIslandAdvancements();
+        UUID id = user.getUniqueId();
+        if (auth) syncing.add(id);
+        try {
+            action.run();
         } finally {
-            if (auth) syncing.remove(user.getUniqueId());
+            if (auth) syncing.remove(id);
         }
     }
 
@@ -400,15 +403,12 @@ public class AdvancementListener implements Listener {
      * @param list - list of advancements to grant
      */
     private void grantAdv(User user, List<String> list) {
-        Iterator<Advancement> it = Bukkit.advancementIterator();
-        while (it.hasNext()) {
-            Advancement a = it.next();
+        forEachAdvancement(a -> {
             AdvancementProgress progress = user.getPlayer().getAdvancementProgress(a);
             if (list.contains(a.getKey().toString()) && !progress.isDone()) {
-                // Award
                 a.getCriteria().forEach(progress::awardCriteria);
             }
-        }
+        });
     }
 
     private void clearAdv(User user) {
@@ -416,13 +416,10 @@ public class AdvancementListener implements Listener {
         Bukkit.getScheduler().runTaskAsynchronously(addon.getPlugin(),
                 () -> Arrays.stream(Statistic.values()).forEach(s -> resetStats(user, s)));
         // Clear advancements
-        Iterator<Advancement> it = Bukkit.advancementIterator();
-        while (it.hasNext()) {
-            Advancement a = it.next();
+        forEachAdvancement(a -> {
             AdvancementProgress p = user.getPlayer().getAdvancementProgress(a);
             p.getAwardedCriteria().forEach(p::revokeCriteria);
-        }
-
+        });
     }
 
     private void resetStats(User user, Statistic s) {
