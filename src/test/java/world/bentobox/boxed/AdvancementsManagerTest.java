@@ -109,6 +109,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
         when(im.getIsland(world, uuid)).thenReturn(island);
         when(island.getRank(uuid)).thenReturn(RanksManager.MEMBER_RANK);
         when(island.getProtectionRange()).thenReturn(5);
+        when(island.getRange()).thenReturn(Integer.MAX_VALUE); // effectively unlimited for general tests
 
         am = new AdvancementsManager(addon);
     }
@@ -356,6 +357,27 @@ public class AdvancementsManagerTest extends CommonTestSetup {
         am.addAdvancement(island, "adventure/honey_block_slide");
         assertEquals(6, am.checkIslandSize(island));
         verify(island).setProtectionRange(7);
+    }
+
+    /**
+     * Regression test: when the island is already at its maximum range and the total
+     * advancement score exceeds that maximum, {@code checkIslandSize} must return 0 and
+     * must not call {@code setProtectionRange}.
+     * <p>
+     * Before the fix, the clamped read of {@code getProtectionRange()} produced a
+     * permanent positive diff equal to the surplus, causing a "Box size increased by N!"
+     * message and level-up sound on every world join.
+     */
+    @Test
+    public void testCheckIslandSizeAtMaxRangeDoesNotGrow() {
+        // Box is at its max range of 5.
+        when(island.getRange()).thenReturn(5);
+        when(island.getProtectionRange()).thenReturn(5);
+        // Record an advancement worth 6 — total (6 + 1 = 7) exceeds the cap of 5.
+        am.addAdvancement(island, "adventure/honey_block_slide"); // score = 6
+        // Should be clamped to 5, diff = 0, no write, no message.
+        assertEquals(0, am.checkIslandSize(island));
+        verify(island, never()).setProtectionRange(org.mockito.ArgumentMatchers.anyInt());
     }
 
 }

@@ -157,17 +157,28 @@ public class AdvancementsManager {
     }
 
     /**
+     * Clamp a desired protection size to the valid range [1, island max range].
+     * This ensures the stored (raw) value never exceeds the maximum that
+     * {@link Island#getProtectionRange()} would return, preventing a permanent
+     * positive diff when the box is already at its maximum size.
+     * @param island - island
+     * @param size - desired size
+     * @return clamped size
+     */
+    private int clampToRange(@NonNull Island island, int size) {
+        return Math.max(1, Math.min(size, island.getRange()));
+    }
+
+    /**
      * Check and correct the island's protection size based on accumulated advancements
      * @param island - island to check
      * @return value of island size change. Negative values means the island range shrank.
      */
     public int checkIslandSize(Island island) {
-        // Island is always a minimum of 1 for free.
-        int shouldSize = getIsland(island).getAdvancements().stream().mapToInt(this::getScore).sum() + 1;
-        if (shouldSize < 1) {
-            // Boxes can never be less than 1 in protection size
-            return 0;
-        }
+        // Island is always a minimum of 1 for free. Cap at the island's max range so that
+        // surplus advancement scores do not create a permanent positive diff.
+        int shouldSize = clampToRange(island,
+                getIsland(island).getAdvancements().stream().mapToInt(this::getScore).sum() + 1);
         int diff = shouldSize - island.getProtectionRange();
         if (diff != 0) {
             this.setProtectionSize(island, shouldSize, null);
@@ -196,7 +207,7 @@ public class AdvancementsManager {
                 && island.getRank(p.getUniqueId()) >= RanksManager.MEMBER_RANK // Only island members expand island
                 && addAdvancement(island, advancement.getKey().toString())) {
             int oldSize = island.getProtectionRange();
-            int newSize = Math.max(1, oldSize + score);
+            int newSize = clampToRange(island, oldSize + score);
             setProtectionSize(island, newSize, p.getUniqueId());
             return score;
         }
