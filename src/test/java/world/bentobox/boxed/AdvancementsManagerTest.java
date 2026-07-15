@@ -42,7 +42,7 @@ import world.bentobox.boxed.objects.IslandAdvancements;
  * @author tastybento
  *
  */
-public class AdvancementsManagerTest extends CommonTestSetup {
+class AdvancementsManagerTest extends CommonTestSetup {
 
     @Mock
     private world.bentobox.bentobox.Settings pluginSettings;
@@ -130,7 +130,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * @throws Exception
      */
     @Test
-    public void testAdvancementsManagerNoFile() throws Exception {
+    void testAdvancementsManagerNoFile() throws Exception {
         // Delete the advancements.yml file so the constructor logs an error. Do NOT tear
         // down the full mock infrastructure — we still need it for the second manager.
         deleteAll(dataFolder);
@@ -143,7 +143,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * @throws IOException
      */
     @Test
-    public void testAdvancementsManager() throws IOException {
+    void testAdvancementsManager() {
         verify(addon).saveResource("advancements.yml", false);
         verify(addon, never()).logError(anyString());
     }
@@ -152,7 +152,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * Test method for {@link world.bentobox.boxed.AdvancementsManager#getIsland(world.bentobox.bentobox.database.objects.Island)}.
      */
     @Test
-    public void testGetIsland() {
+    void testGetIsland() {
         @NonNull
         IslandAdvancements adv = am.getIsland(island);
         assertEquals("uniqueId", adv.getUniqueId());
@@ -166,7 +166,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * @throws IllegalAccessException
      */
     @Test
-    public void testSaveIslandNotInCache() throws IllegalAccessException, InvocationTargetException, IntrospectionException {
+    void testSaveIslandNotInCache() {
         am.removeFromCache(island);
         am.saveIsland(island);
         verify(island, times(2)).getUniqueId(); // 2x
@@ -179,7 +179,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * @throws IllegalAccessException
      */
     @Test
-    public void testSaveIslandInCache() throws IllegalAccessException, InvocationTargetException, IntrospectionException {
+    void testSaveIslandInCache() {
         testGetIsland();
         am.saveIsland(island);
         verify(island, times(3)).getUniqueId(); // 3x
@@ -192,7 +192,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * @throws IllegalAccessException
      */
     @Test
-    public void testSaveNothingToSave() throws IllegalAccessException, InvocationTargetException, IntrospectionException {
+    void testSaveNothingToSave() {
         am.removeFromCache(island);
         am.save();
         verify(island).getUniqueId();
@@ -205,7 +205,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * @throws IllegalAccessException
      */
     @Test
-    public void testSave() throws IllegalAccessException, InvocationTargetException, IntrospectionException {
+    void testSave() {
         testGetIsland();
         am.save();
         verify(island).getUniqueId();
@@ -215,7 +215,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * Test method for {@link world.bentobox.boxed.AdvancementsManager#addAdvancement(world.bentobox.bentobox.database.objects.Island, java.lang.String)}.
      */
     @Test
-    public void testAddAdvancementIslandString() {
+    void testAddAdvancementIslandString() {
         assertTrue(am.addAdvancement(island, "advancement"));
         assertFalse(am.addAdvancement(island, "advancement")); // Second time should fail
     }
@@ -224,7 +224,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * Test method for {@link world.bentobox.boxed.AdvancementsManager#removeAdvancement(world.bentobox.bentobox.database.objects.Island, java.lang.String)}.
      */
     @Test
-    public void testRemoveAdvancement() {
+    void testRemoveAdvancement() {
         assertTrue(am.addAdvancement(island, "advancement"));
         am.removeAdvancement(island, "advancement");
         assertTrue(am.addAdvancement(island, "advancement")); // Should work because it was removed
@@ -234,7 +234,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * Test method for {@link world.bentobox.boxed.AdvancementsManager#hasAdvancement(world.bentobox.bentobox.database.objects.Island, java.lang.String)}.
      */
     @Test
-    public void testHasAdvancement() {
+    void testHasAdvancement() {
         assertFalse(am.hasAdvancement(island, "advancement"));
         am.addAdvancement(island, "advancement");
         assertTrue(am.hasAdvancement(island, "advancement"));
@@ -244,7 +244,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * Test method for {@link world.bentobox.boxed.AdvancementsManager#checkIslandSize(world.bentobox.bentobox.database.objects.Island)}.
      */
     @Test
-    public void testCheckIslandSize() {
+    void testCheckIslandSize() {
         // Island protection size is set to 5, but after checking, the size is reduced by 4
         assertEquals(-4, am.checkIslandSize(island));
     }
@@ -253,7 +253,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * Test method for {@link world.bentobox.boxed.AdvancementsManager#addAdvancement(org.bukkit.entity.Player, org.bukkit.advancement.Advancement)}.
      */
     @Test
-    public void testAddAdvancementPlayerAdvancementWrongWorld() {
+    void testAddAdvancementPlayerAdvancementWrongWorld() {
         when(addon.inWorld(world)).thenReturn(false);
         assertEquals(0, am.addAdvancement(player, advancement));
     }
@@ -262,7 +262,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * Test method for {@link world.bentobox.boxed.AdvancementsManager#addAdvancement(org.bukkit.entity.Player, org.bukkit.advancement.Advancement)}.
      */
     @Test
-    public void testAddAdvancementPlayerAdvancement() {
+    void testAddAdvancementPlayerAdvancement() {
         assertEquals(6, am.addAdvancement(player, advancement));
         verify(island).setProtectionRange(11); // (6 + 5)
     }
@@ -272,7 +272,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * An advancement whose advancements.yml score is 0 must not expand the box.
      */
     @Test
-    public void testAddAdvancementPlayerAdvancementZeroScore() {
+    void testAddAdvancementPlayerAdvancementZeroScore() {
         when(advancement.getKey()).thenReturn(NamespacedKey.fromString("exploration/jungle_in"));
         assertEquals(0, am.addAdvancement(player, advancement));
         verify(island, never()).setProtectionRange(org.mockito.ArgumentMatchers.anyInt());
@@ -282,7 +282,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * Test method for {@link world.bentobox.boxed.AdvancementsManager#getScore(java.lang.String)}.
      */
     @Test
-    public void testGetScoreString() {
+    void testGetScoreString() {
         assertEquals(6, am.getScore("adventure/honey_block_slide"));
     }
 
@@ -290,7 +290,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * Test method for {@link world.bentobox.boxed.AdvancementsManager#getScore(org.bukkit.advancement.Advancement)}.
      */
     @Test
-    public void testGetScoreAdvancement() {
+    void testGetScoreAdvancement() {
         assertEquals(6, am.getScore(advancement));
     }
 
@@ -299,7 +299,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * Root advancements fall back to settings.default-root-increase (0 in the shipped config).
      */
     @Test
-    public void testGetScoreAdvancementRoot() {
+    void testGetScoreAdvancementRoot() {
         when(advancement.getKey()).thenReturn(NamespacedKey.fromString("story/root"));
         assertEquals(0, am.getScore(advancement));
     }
@@ -309,7 +309,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * Recipe advancements always score settings.unknown-recipe-increase (0 in the shipped config).
      */
     @Test
-    public void testGetScoreAdvancementRecipe() {
+    void testGetScoreAdvancementRecipe() {
         when(advancement.getKey()).thenReturn(NamespacedKey.fromString("recipes/brewing/blaze_powder"));
         assertEquals(0, am.getScore(advancement));
     }
@@ -319,7 +319,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * No island for this player means no expansion and a zero score.
      */
     @Test
-    public void testAddAdvancementPlayerAdvancementNullIsland() {
+    void testAddAdvancementPlayerAdvancementNullIsland() {
         when(im.getIsland(world, player.getUniqueId())).thenReturn(null);
         assertEquals(0, am.addAdvancement(player, advancement));
         verify(island, never()).setProtectionRange(org.mockito.ArgumentMatchers.anyInt());
@@ -330,7 +330,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * Visitors (rank below MEMBER_RANK) cannot expand the island.
      */
     @Test
-    public void testAddAdvancementPlayerAdvancementVisitorRank() {
+    void testAddAdvancementPlayerAdvancementVisitorRank() {
         when(island.getRank(player.getUniqueId())).thenReturn(RanksManager.VISITOR_RANK);
         assertEquals(0, am.addAdvancement(player, advancement));
         verify(island, never()).setProtectionRange(org.mockito.ArgumentMatchers.anyInt());
@@ -341,7 +341,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * An advancement that's already been recorded on the island cannot grant a second expansion.
      */
     @Test
-    public void testAddAdvancementPlayerAdvancementAlreadyHas() {
+    void testAddAdvancementPlayerAdvancementAlreadyHas() {
         // Seed the island with the exact same namespaced key the manager will try to record.
         am.addAdvancement(island, advancement.getKey().toString());
         assertEquals(0, am.addAdvancement(player, advancement));
@@ -352,7 +352,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * Positive diff case: one scoring advancement (score 6) grows a size-1 island to size 7.
      */
     @Test
-    public void testCheckIslandSizePositiveDiff() {
+    void testCheckIslandSizePositiveDiff() {
         when(island.getProtectionRange()).thenReturn(1);
         am.addAdvancement(island, "adventure/honey_block_slide");
         assertEquals(6, am.checkIslandSize(island));
@@ -369,7 +369,7 @@ public class AdvancementsManagerTest extends CommonTestSetup {
      * message and level-up sound on every world join.
      */
     @Test
-    public void testCheckIslandSizeAtMaxRangeDoesNotGrow() {
+    void testCheckIslandSizeAtMaxRangeDoesNotGrow() {
         // Box is at its max range of 5.
         when(island.getRange()).thenReturn(5);
         when(island.getProtectionRange()).thenReturn(5);
